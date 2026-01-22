@@ -1,4 +1,4 @@
-const API_KEY = "2159082206";
+const API_KEY = "API";
 const BASE_URL = "https://api.pexels.com/v1/search";
 const PHOTO_URL = "https://api.pexels.com/v1/photos/";
 
@@ -37,14 +37,21 @@ const renderImages = (photos) => {
             <h5 class="card-title" style="cursor:pointer">${photo.photographer}</h5>
             <p class="card-text">Photo by ${photo.photographer}</p>
             <div class="d-flex justify-content-between align-items-center">
-              <div class="btn-group">
-                <button class="btn btn-sm btn-outline-secondary hide-btn">Hide</button>
-              </div>
+             <div class="btn-group">
+             <button class="btn btn-sm btn-outline-secondary view-btn">View</button>
+              <button class="btn btn-sm btn-outline-secondary hide-btn">Hide</button>
+               </div>
               <small class="text-muted">${photo.id}</small>
             </div>
           </div>
         </div>
       `;
+    const modal = new bootstrap.Modal(document.getElementById("imageModal"));
+
+    col.querySelector(".view-btn").addEventListener("click", () => {
+      document.getElementById("modalImg").src = photo.src.large;
+      modal.show();
+    });
 
     col.querySelector(".hide-btn").addEventListener("click", () => {
       col.remove();
@@ -66,17 +73,27 @@ const renderImages = (photos) => {
 
 const renderDetail = (photo) => {
   row.innerHTML = `
-      <div class="col-12 text-center">
-        <button class="btn btn-secondary mb-4" id="backBtn">⬅ Back</button>
-        <img src="${photo.src.large}" class="img-fluid mb-3">
-        <h2>${photo.photographer}</h2>
-        <a href="${photo.photographer_url}" target="_blank">
-          Visit photographer page
-        </a>
-      </div>
-    `;
+    <div class="col-12 text-center py-5" id="detailContainer">
+      <button class="btn btn-secondary mb-4" id="backBtn">⬅ Back</button>
+      <img id="detailImg" src="${photo.src.large}" class="img-fluid mb-3">
+      <h2>${photo.photographer}</h2>
+      <a href="${photo.photographer_url}" target="_blank">
+        Visit photographer page
+      </a>
+    </div>
+  `;
+
+  const img = document.getElementById("detailImg");
+  const container = document.getElementById("detailContainer");
+
+  img.onload = () => {
+    getAverageColor(img, (color) => {
+      document.body.style.backgroundColor = color;
+    });
+  };
 
   document.getElementById("backBtn").addEventListener("click", () => {
+    document.body.style.backgroundColor = "";
     history.pushState(null, "", location.pathname);
     fetchImages("hamsters");
   });
@@ -101,3 +118,34 @@ const id = params.get("id");
 if (id) {
   fetchPhotoById(id);
 }
+
+const getAverageColor = (img, callback) => {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+
+  ctx.drawImage(img, 0, 0);
+
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imageData.data;
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let count = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+    count++;
+  }
+
+  r = Math.floor(r / count);
+  g = Math.floor(g / count);
+  b = Math.floor(b / count);
+
+  callback(`rgb(${r}, ${g}, ${b})`);
+};
